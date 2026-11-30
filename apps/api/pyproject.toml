@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rag-api"
+version = "0.1.0"
+description = "RAG AI-First conversational API"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "pydantic>=2.9.0",
+  "pydantic-settings>=2.6.0",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30.0",
+  "alembic>=1.14.0",
+  "pgvector>=0.3.6",
+  "redis>=5.2.0",
+  "httpx>=0.27.0",
+  "google-genai>=1.0.0",
+  "sse-starlette>=2.1.0",
+  "python-multipart>=0.0.12",
+  "pyjwt>=2.10.0",
+  "arq>=0.26.0",
+  "pypdf>=5.1.0",
+  "aiofiles>=24.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.24.0",
+  "pytest-cov>=6.0.0",
+  "ruff>=0.8.0",
+]
+
+[project.scripts]
+rag-ingest-batch = "rag_api.cli.batch_ingest:main"
+rag-warmup = "rag_api.cli.warmup:main"
+rag-dev-token = "rag_api.cli.dev_token:main"
+rag-export-openapi = "rag_api.cli.export_openapi:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rag_api"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src/rag_api" = "rag_api"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "--cov=rag_api --cov-report=term-missing --cov-fail-under=85"
+
+[tool.coverage.run]
+source = ["rag_api"]
+omit = ["*/cli/*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "double"

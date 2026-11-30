@@ -1,0 +1,12 @@
+{
+  "name": "rag-ai-first",
+  "private": true,
+  "workspaces": ["apps/web", "packages/sdk"],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @rag/web",
+    "build:web": "npm run build --workspace @rag/web",
+    "test:web": "npm run test --workspace @rag/web",
+    "typecheck:web": "npm run typecheck --workspace @rag/web",
+    "generate:sdk": "npm run generate --workspace @rag/sdk"
+  }
+}

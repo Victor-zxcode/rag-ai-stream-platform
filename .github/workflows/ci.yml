@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: rag
+          POSTGRES_PASSWORD: rag
+          POSTGRES_DB: rag
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rag -d rag"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://rag:rag@127.0.0.1:5432/rag
+      REDIS_URL: redis://127.0.0.1:6379/0
+      JWT_SECRET: ci-only-secret
+      DEV_AUTH_ENABLED: "true"
+      RUN_SERVICE_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - name: Install API and development dependencies
+        working-directory: apps/api
+        run: uv pip install --system -e ".[dev]"
+      - name: Check formatting and lint
+        working-directory: apps/api
+        run: |
+          ruff check src tests
+          ruff format --check src tests
+      - name: Apply database migrations
+        working-directory: apps/api
+        run: alembic upgrade head
+      - name: Run API tests with coverage gate
+        working-directory: apps/api
+        run: pytest
+      - name: Export OpenAPI contract
+        working-directory: apps/api
+        run: python -m rag_api.cli.export_openapi
+      - name: Share OpenAPI contract with the web job
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-contract
+          path: packages/sdk/openapi.json
+
+  web:
+    runs-on: ubuntu-latest
+    needs: api
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download OpenAPI contract
+        uses: actions/download-artifact@v4
+        with:
+          name: openapi-contract
+          path: packages/sdk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install workspaces
+        run: npm install
+      - name: Generate TypeScript SDK from the API contract
+        run: npm run generate:sdk
+      - name: Typecheck generated SDK
+        run: npm run typecheck --workspace @rag/sdk
+      - name: Typecheck frontend
+        run: npm run typecheck:web
+      - name: Run frontend tests
+        run: npm run test:web
+      - name: Build frontend
+        run: npm run build:web

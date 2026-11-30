@@ -1,0 +1,20 @@
+---
+description: Ativa as regras RAG AI-First em toda sessão de código deste repositório.
+alwaysApply: true
+---
+
+# RAG AI-First — skill obrigatória
+
+Antes de implementar, editar ou revisar código neste repositório, leia e siga a skill do projeto:
+
+- `.cursor/skills/rag-ai-first/SKILL.md`
+- espelho: `.agents/skills/rag-ai-first/SKILL.md`
+
+Fonte de verdade: `PROJECT_RULES.md`.
+
+Resumo não negociável:
+
+- Stack só da whitelist (FastAPI async, Pydantic V2, pgvector, SQLAlchemy 2.0 async, React + TS estrito, TanStack Query, Zustand, Zod, Tailwind/Shadcn).
+- Sem I/O síncrono em `async def`, sem segredos no código, sem busca/LLM sem `user_id`/`tenant_id`.
+- Erros HTTP em RFC 7807. Novos endpoints/componentes com Given/When/Then.
+- Sem Pydantic V1, sem `any`, sem duplicar tipos do SDK, sem mutar estado React.

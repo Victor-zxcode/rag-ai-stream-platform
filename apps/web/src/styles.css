@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #17211f;
+  background: #f6f7f9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+.brand strong, h1, .welcome-block h1 { font-family: Manrope, "DM Sans", sans-serif; }
+.nav-item.active { color: #196b55; background: #edf5f1; }
+.nav-item:not(.active):hover { color: #17211f; }
+.typing-dot { width: 6px; height: 6px; border-radius: 50%; background: #68a78f; animation: pulse 1s infinite ease-in-out; }
+@keyframes pulse { 50% { opacity: .3; transform: scale(.8); } }
+::selection { color: #164e3f; background: #dcefe7; }
+
+@media (max-width: 767px) {
+  .main-area { min-height: 100dvh; }
+  .topbar { height: 54px; }
+  .welcome-block { justify-content: flex-start; padding-top: 30px; }
+  .conversation-scroll { padding-top: 24px; }
+  .composer-wrap { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+}
