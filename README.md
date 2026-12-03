@@ -74,6 +74,16 @@ Aplicação local para consultar documentos com busca vetorial e respostas em st
 
 A interface abre diretamente no workspace de estudo do CDC, sem tela de login. Em modo local, ela solicita automaticamente um token de desenvolvimento para acessar as rotas protegidas; `DEV_AUTH_ENABLED` deve permanecer ativo somente nesse ambiente. O chat envia uma requisição autenticada `POST`, lê eventos SSE e cancela o fluxo quando você interrompe a geração. O upload aceita PDF e TXT, com limite local configurável por `MAX_UPLOAD_BYTES`; o worker ARQ processa os arquivos em segundo plano e a tela acompanha o status até ficarem prontos para consulta.
 
+## Estudar o CDC e comparar documentos
+
+O Código de Defesa do Consumidor é indexado no banco pelo comando `python -m rag_api.scripts.seed_cdc`; não é necessário enviar o CDC pela interface. Para comparar um documento, envie um contrato, termo ou política de troca/devolução em PDF ou TXT e aguarde o estado **Pronto**.
+
+- PDFs precisam conter texto selecionável. PDFs digitalizados como imagem não são lidos, pois esta versão não inclui OCR.
+- Arquivos TXT devem estar codificados em UTF-8. O limite padrão é 25 MiB (`MAX_UPLOAD_BYTES`).
+- O upload apenas indexa o conteúdo. Depois que estiver pronto, faça uma pergunta no chat para recuperar trechos do documento e do CDC, por exemplo: “Compare a regra de cancelamento deste contrato com o Art. 51 do CDC”.
+- A duração da requisição de envio cobre a transferência, validação e enfileiramento. O tempo total até **Pronto** também inclui extração de texto, divisão em trechos, geração local de embeddings pelo Ollama e gravação no pgvector. O chat só gera uma resposta quando você envia uma pergunta.
+- Documentos enviados ficam associados à identidade local da sessão. Use arquivos públicos ou sem dados pessoais durante os testes.
+
 ## Verificações
 
 Execute os comandos Python em `apps/api` e os comandos npm na raiz:
