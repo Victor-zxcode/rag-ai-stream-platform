@@ -1,61 +1,58 @@
+import json
 from collections.abc import AsyncGenerator
 
-from google import genai
-from google.genai import types
+import httpx
 
 from rag_api.config import Settings
 from rag_api.errors import AppError
-from rag_api.services.gemini import map_gemini_error
+from rag_api.services.ollama import map_ollama_error
 
 
 class LlmService:
-    def __init__(self, settings: Settings, client: genai.Client | None) -> None:
+    def __init__(self, settings: Settings, client: httpx.AsyncClient | None = None) -> None:
         self._settings = settings
         self._client = client
 
     async def stream_chat(self, *, prompt: str, context: str) -> AsyncGenerator[str, None]:
-        if (
-            not self._settings.gemini_api_key
-            or not self._settings.gemini_api_key.get_secret_value().strip()
-        ):
-            raise AppError(
-                type="https://api.rag.local/errors/llm-configuration",
-                title="Chave da Gemini API nao configurada",
-                status=503,
-                detail="Defina GEMINI_API_KEY no arquivo .env para gerar respostas.",
-                instance="/api/v1/chat/stream",
-            )
-        if self._client is None:
-            raise AppError(
-                type="https://api.rag.local/errors/llm-configuration",
-                title="Cliente Gemini indisponivel",
-                status=503,
-                detail="Nao foi possivel inicializar o cliente Gemini.",
-                instance="/api/v1/chat/stream",
-            )
-        contents = [
-            types.Content(
-                role="user",
-                parts=[
-                    types.Part.from_text(
-                        text=(
-                            "Responda apenas com base no contexto fornecido. "
-                            "Se o contexto nao for suficiente, diga que nao encontrou.\n\n"
-                            f"Contexto:\n{context}\n\nPergunta:\n{prompt}"
-                        )
-                    )
-                ],
-            )
-        ]
         try:
-            stream = await self._client.aio.models.generate_content_stream(
-                model=self._settings.llm_model,
-                contents=contents,
-            )
-            async for chunk in stream:
-                if chunk.text:
-                    yield chunk.text
+            async with httpx.AsyncClient(timeout=None) as owned_client:
+                client = self._client or owned_client
+                async with client.stream(
+                    "POST",
+                    f"{self._settings.ollama_url.rstrip('/')}/api/chat",
+                    json={
+                        "model": self._settings.llm_model,
+                        "stream": True,
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": (
+                                    "Responda em portugues, em ate tres frases, usando apenas "
+                                    "fatos expressamente presentes no contexto. Nao complete "
+                                    "lacunas com conhecimento externo nem invente datas, motivos "
+                                    "ou consequencias. Em texto legal, '(Vetado)' ou '(Revogado)' "
+                                    "aplica-se somente ao dispositivo identificado, nunca a lei "
+                                    "inteira. Se faltar informacao, diga que nao encontrou no "
+                                    "contexto."
+                                ),
+                            },
+                            {
+                                "role": "user",
+                                "content": f"Contexto:\n{context}\n\nPergunta:\n{prompt}",
+                            },
+                        ],
+                        "options": {"temperature": 0},
+                    },
+                ) as response:
+                    response.raise_for_status()
+                    async for line in response.aiter_lines():
+                        if not line:
+                            continue
+                        payload = json.loads(line)
+                        content = payload.get("message", {}).get("content")
+                        if content:
+                            yield content
         except AppError:
             raise
         except Exception as exc:
-            raise map_gemini_error(exc, instance="/api/v1/chat/stream") from exc
+            raise map_ollama_error(exc, instance="/api/v1/chat/stream") from exc

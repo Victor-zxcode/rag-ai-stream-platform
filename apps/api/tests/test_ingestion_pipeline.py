@@ -128,7 +128,7 @@ async def test_process_document_ready(
     await process_document(session, document_id=document.id, settings=settings, llm=llm)
     stored = session.documents[document.id]
     assert stored.status == DocumentStatus.ready
-    assert any(getattr(item, "content", None) for item in session.added)
+    assert any(getattr(item, "chunk_text", None) for item in session.added)
     assert source.exists()
 
 

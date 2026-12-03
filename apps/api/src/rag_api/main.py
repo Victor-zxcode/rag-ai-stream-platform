@@ -13,7 +13,6 @@ from rag_api.db import create_engine, create_session_factory
 from rag_api.errors import ProblemDetails, register_exception_handlers
 from rag_api.redis_client import create_redis
 from rag_api.routers import auth_dev, chat, documents, health, search
-from rag_api.services.gemini import close_gemini_client, create_gemini_client
 
 
 @asynccontextmanager
@@ -25,13 +24,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.session_factory = create_session_factory(engine)
     app.state.redis = create_redis(settings)
     app.state.arq = await create_pool(RedisSettings.from_dsn(settings.redis_url))
-    app.state.gemini_client = create_gemini_client(settings)
     try:
         yield
     finally:
         await app.state.arq.close()
         await app.state.redis.aclose()
-        await close_gemini_client(app.state.gemini_client)
         await engine.dispose()
 
 
@@ -48,7 +45,6 @@ def create_app(
         responses={400: {"model": ProblemDetails, "description": "RFC 7807 Problem Details"}},
     )
     app.state.settings = resolved
-    app.state.gemini_client = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],

@@ -37,6 +37,7 @@ async def stream_chat(
             embedding=embedding,
             settings=settings,
             top_k=payload.top_k,
+            query=payload.prompt,
         )
     except AppError as exc:
         raise AppError(

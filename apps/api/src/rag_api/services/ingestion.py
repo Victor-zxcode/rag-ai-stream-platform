@@ -57,6 +57,7 @@ async def process_document(
                     tenant_id=document.tenant_id,
                     chunk_text=content,
                     chunk_index=index,
+                    doc_type="user_upload",
                     embedding=vector,
                 )
             )

@@ -9,7 +9,7 @@ from rag_api.errors import AppError
 
 def test_non_dev_settings_reject_placeholder_jwt_secret() -> None:
     with pytest.raises(ValidationError, match="JWT_SECRET"):
-        Settings(dev_auth_enabled=False)
+        Settings(dev_auth_enabled=False, jwt_secret="change-me-in-development")
 
 
 @pytest.mark.asyncio

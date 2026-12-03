@@ -7,7 +7,6 @@ from rag_api.config import get_settings
 from rag_api.db import create_engine, create_session_factory
 from rag_api.models import Document, DocumentStatus
 from rag_api.services.embedding_service import EmbeddingService
-from rag_api.services.gemini import close_gemini_client, create_gemini_client
 from rag_api.services.ingestion import process_document
 
 _CONTENT_TYPES = {".pdf": "application/pdf", ".txt": "text/plain"}
@@ -18,10 +17,9 @@ async def _run(folder: Path, user_id: str, tenant_id: str) -> None:
         raise NotADirectoryError(f"Pasta de entrada nao encontrada: {folder}")
     settings = get_settings()
     engine = create_engine(settings)
-    gemini_client = create_gemini_client(settings)
     try:
         factory = create_session_factory(engine)
-        llm = EmbeddingService(settings, gemini_client)
+        llm = EmbeddingService(settings)
         upload_root = Path(settings.upload_dir)
         await asyncio.to_thread(upload_root.mkdir, parents=True, exist_ok=True)
         files = sorted(path for path in folder.rglob("*") if path.suffix.lower() in _CONTENT_TYPES)
@@ -57,7 +55,6 @@ async def _run(folder: Path, user_id: str, tenant_id: str) -> None:
                     continue
                 print(f"{source.name} -> {document_id}")
     finally:
-        await close_gemini_client(gemini_client)
         await engine.dispose()
 
 

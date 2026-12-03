@@ -34,5 +34,6 @@ async def vector_search(
         embedding=embedding,
         settings=settings,
         top_k=payload.top_k,
+        query=payload.query,
     )
     return VectorQueryResponse(hits=hits)

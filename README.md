@@ -7,13 +7,13 @@ Aplicação local para consultar documentos com busca vetorial e respostas em st
 - Python 3.12+
 - Node.js 22+ e npm
 - Docker com Docker Compose
-- Chave do Google AI Studio para acessar a Gemini API no Free Tier
+- Ollama instalado localmente para chat e embeddings sem custo por token
 
 ## Configuração local
 
-1. Crie uma chave no [Google AI Studio](https://aistudio.google.com/app/apikey). Na raiz, copie `.env.example` para `.env`, informe a chave em `GEMINI_API_KEY` e troque `JWT_SECRET` por um valor local. Nao coloque a chave em commits ou mensagens.
-2. A configuracao usa `gemini-embedding-001` com vetores de 768 dimensoes e `gemini-3.8-flash` para chat. A API pode iniciar sem chave, mas recursos de IA retornarao erro ate configurar `GEMINI_API_KEY`.
-3. O Free Tier tem cotas sujeitas a alteracoes. O Google informa que dados enviados no nivel gratuito podem ser usados para melhorar produtos; use somente dados publicos ou sinteticos. Quando a cota acabar, a API retorna erro e nao troca para provedor pago.
+1. Instale o Ollama e execute `ollama pull qwen2.5:3b` e `ollama pull nomic-embed-text`.
+2. Na raiz, copie `.env.example` para `.env` e mantenha `OLLAMA_URL=http://127.0.0.1:11434`.
+3. Inicie o Ollama antes da API. O modelo de chat e o de embeddings rodam localmente; nenhum prompt ou documento precisa ser enviado a um provedor externo.
 4. Crie e ative um ambiente virtual Python:
 
    ```powershell
@@ -37,11 +37,15 @@ Aplicação local para consultar documentos com busca vetorial e respostas em st
    docker compose up -d
    ```
 
-7. Aplique as migrações e gere o contrato OpenAPI e o SDK TypeScript. `npm install` instala a versão fixada do gerador; execute novamente a geração sempre que o contrato mudar:
+   As configurações `docker-compose.yml` e `infra/docker-compose.yml` usam o mesmo projeto,
+   porta local `5433` e volumes nomeados; ambas preservam os mesmos dados.
+
+7. Aplique as migrações, indexe o CDC interno e gere o contrato OpenAPI e o SDK TypeScript. O seeder considera somente a Lei 8.078/1990, sem as leis e decretos anexados ao arquivo-fonte:
 
    ```powershell
    Set-Location apps/api
    alembic upgrade head
+   python -m rag_api.scripts.seed_cdc
    python -m rag_api.cli.export_openapi
    Set-Location ../..
    npm install
@@ -68,7 +72,7 @@ Aplicação local para consultar documentos com busca vetorial e respostas em st
 
 9. Abra `http://127.0.0.1:5173`.
 
-Na tela inicial, o formulário usa o endpoint de autenticação de desenvolvimento. O chat envia uma requisição autenticada `POST`, lê eventos SSE e cancela o fluxo quando você interrompe a geração. O upload aceita PDF e TXT, com limite local configurável por `MAX_UPLOAD_BYTES`; a tela acompanha o processamento e avisa quando o documento está pronto.
+A interface abre diretamente no workspace de estudo do CDC, sem tela de login. Em modo local, ela solicita automaticamente um token de desenvolvimento para acessar as rotas protegidas; `DEV_AUTH_ENABLED` deve permanecer ativo somente nesse ambiente. O chat envia uma requisição autenticada `POST`, lê eventos SSE e cancela o fluxo quando você interrompe a geração. O upload aceita PDF e TXT, com limite local configurável por `MAX_UPLOAD_BYTES`; o worker ARQ processa os arquivos em segundo plano e a tela acompanha o status até ficarem prontos para consulta.
 
 ## Verificações
 
@@ -104,4 +108,4 @@ O workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) instala as depen
 - `DEV_AUTH_ENABLED` deve ficar desativado fora do ambiente local. Login corporativo/IdP ainda não está implementado.
 - TLS 1.3, criptografia em repouso, retenção de auditoria por cinco anos e disponibilidade de 99,9% dependem da infraestrutura e do processo de operação de produção.
 - As metas de TTFT e latência de busca precisam de medições com um provedor LLM e volumes representativos; o repositório ainda não registra esses resultados.
-- A API usa exclusivamente o Gemini configurado por `GEMINI_API_KEY`; nao existe fallback para outro provedor. Cota gratuita, modelos e politica de dados podem mudar conforme as regras do Google.
+- A API usa Ollama localmente para chat e embeddings; nao exige chave ou creditos externos.

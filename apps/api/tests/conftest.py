@@ -29,6 +29,8 @@ class FakeSession:
         self.documents: dict[UUID, Document] = {}
         self.search_rows: list[dict] = []
         self.fail_execute = False
+        self.last_statement = None
+        self.last_params = None
 
     def add(self, obj) -> None:
         self.added.append(obj)
@@ -47,6 +49,8 @@ class FakeSession:
     async def execute(self, stmt, params=None):
         if self.fail_execute:
             raise RuntimeError("db down")
+        self.last_statement = stmt
+        self.last_params = params
         if params is not None:
             return FakeResult(rows=self.search_rows)
         try:
@@ -152,7 +156,6 @@ def settings(tmp_path) -> Settings:
         redis_url="redis://127.0.0.1:6379/0",
         upload_dir=str(tmp_path / "uploads"),
         dev_auth_enabled=True,
-        gemini_api_key="test-key",
         rate_limit_per_minute=100,
     )
 

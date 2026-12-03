@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
@@ -21,11 +21,11 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default="change-me-in-development")
     jwt_algorithm: str = Field(default="HS256")
     jwt_expire_minutes: int = Field(default=480)
-    gemini_api_key: SecretStr | None = Field(default=None)
-    llm_model: str = Field(default="gemini-3.8-flash")
-    embedding_model: str = Field(default="gemini-embedding-001")
+    llm_model: str = Field(default="qwen2.5:3b")
+    embedding_model: str = Field(default="nomic-embed-text")
+    ollama_url: str = Field(default="http://127.0.0.1:11434")
     embedding_dimension: int = Field(default=768, ge=1)
-    vector_score_threshold: float = Field(default=0.75)
+    vector_score_threshold: float = Field(default=0.68)
     max_upload_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
     upload_dir: str = Field(default="./upload-storage")
     dev_auth_enabled: bool = Field(default=True)

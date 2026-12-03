@@ -57,6 +57,7 @@ class DocumentChunk(Base):
         Index("ix_chunks_tenant_id", "tenant_id"),
         Index("ix_chunks_user_id", "user_id"),
         Index("ix_chunks_document_id", "document_id"),
+        Index("ix_chunks_doc_type_tenant_id", "doc_type", "tenant_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -67,6 +68,9 @@ class DocumentChunk(Base):
     tenant_id: Mapped[str] = mapped_column(String(64), nullable=False)
     chunk_text: Mapped[str] = mapped_column(Text, nullable=False)
     chunk_index: Mapped[int] = mapped_column(nullable=False)
+    doc_type: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="user_upload", server_default="user_upload"
+    )
     embedding: Mapped[list[float] | None] = mapped_column(Vector(768), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

@@ -23,11 +23,10 @@ async def get_redis(request: Request) -> Redis:
 
 
 def get_embedding_service(request: Request) -> EmbeddingService:
-    return EmbeddingService(request.app.state.settings, request.app.state.gemini_client)
-
+    return EmbeddingService(request.app.state.settings)
 
 def get_llm_service(request: Request) -> LlmService:
-    return LlmService(request.app.state.settings, request.app.state.gemini_client)
+    return LlmService(request.app.state.settings)
 
 
 get_llm = get_llm_service

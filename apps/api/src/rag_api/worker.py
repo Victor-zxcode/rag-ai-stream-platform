@@ -5,7 +5,6 @@ from arq.connections import RedisSettings
 from rag_api.config import get_settings
 from rag_api.db import create_engine, create_session_factory
 from rag_api.services.embedding_service import EmbeddingService
-from rag_api.services.gemini import close_gemini_client, create_gemini_client
 from rag_api.services.ingestion import process_document
 
 
@@ -35,12 +34,10 @@ async def startup(ctx: dict) -> None:
     ctx["settings"] = settings
     ctx["engine"] = engine
     ctx["session_factory"] = create_session_factory(engine)
-    ctx["gemini_client"] = create_gemini_client(settings)
-    ctx["llm"] = EmbeddingService(settings, ctx["gemini_client"])
+    ctx["llm"] = EmbeddingService(settings)
 
 
 async def shutdown(ctx: dict) -> None:
-    await close_gemini_client(ctx.get("gemini_client"))
     engine = ctx.get("engine")
     if engine is not None:
         await engine.dispose()

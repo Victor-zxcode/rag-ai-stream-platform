@@ -78,6 +78,10 @@ async def test_sse_closes_llm_generator_when_response_is_cancelled(
         async def is_disconnected(self) -> bool:
             return False
 
+    class FakeEmbeddings:
+        async def embed_query(self, _prompt: str) -> list[float]:
+            return [0.1, 0.2]
+
     llm = ClosableLlm()
     response = await stream_chat(
         StreamChatRequest(prompt="resumo"),
@@ -86,6 +90,7 @@ async def test_sse_closes_llm_generator_when_response_is_cancelled(
         cast(AsyncSession, session),
         settings,
         cast(Redis, redis),
+        cast(object, FakeEmbeddings()),
         llm,
     )
     stream = response.body_iterator
